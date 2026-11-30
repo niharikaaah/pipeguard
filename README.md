@@ -1,1 +1,104 @@
-# pipeguard
+# PipeGuard 🧊
+
+**Explainable telemetry integrity checks and operational event replay for Ice Stupa pipeline systems.**
+
+PipeGuard is a research-oriented software prototype that ingests timestamped pipeline telemetry, checks data quality, flags suspicious operating patterns, and reconstructs the evidence around each event.
+
+> **Important:** PipeGuard is not a field-validated HIAL system, does not control valves, and does not prove the physical cause of a fault. The included dataset is synthetic. Thresholds are illustrative and must be calibrated with site operators before any operational use.
+
+## Why this prototype?
+
+Ice Stupa systems depend on reliable water flow and environmental/operational monitoring. Sensor gaps, logger faults, interrupted flow, and inconsistent telemetry can make it difficult to reconstruct what happened during an incident. PipeGuard explores a complementary software layer for telemetry quality assurance and explainable post-event review. It is not intended to duplicate existing automated temperature-based valve control.
+
+## Features
+
+- CSV ingestion with schema checks and timestamp parsing.
+- Data-quality checks for missing values, duplicate timestamps, sampling gaps, implausible ranges, and constant signals.
+- Rule-based event flags for cold-context flow interruption, valve/flow mismatch, and flow reported while the valve is closed.
+- Event timeline and contextual signal plots.
+- Downloadable event reports and CSV exports.
+- Explicit uncertainty and limitations for each diagnostic pattern.
+
+## Quick start
+
+Python 3.10+ is recommended.
+
+```bash
+git clone https://github.com/niharikaaah/pipeguard.git
+cd pipeguard
+python -m venv .venv
+```
+
+Activate the environment:
+
+- Windows PowerShell: `.venv\Scripts\Activate.ps1`
+- macOS/Linux: `source .venv/bin/activate`
+
+Install and run:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Open the local URL printed by Streamlit (usually http://localhost:8501).
+
+## Input CSV schema
+
+| Column | Meaning | Example |
+|---|---|---|
+| `timestamp` | Timestamp for the record (ISO 8601 recommended) | `2026-01-14T01:05:00Z` |
+| `ambient_temp` | Ambient temperature in °C | `-8.0` |
+| `water_temp` | Water temperature in °C | `0.4` |
+| `flow_rate` | Flow rate in a consistent, user-documented unit | `2.35` |
+| `valve_state` | Commanded valve state (`open` / `closed`) | `open` |
+
+All flow-rate values must use the same unit within a dataset. PipeGuard currently does not infer units or calibrate sensor values.
+
+## Diagnostic logic
+
+1. **Cold-context flow interruption:** flow is at/below the configured low-flow threshold while the valve is reported open and either ambient or water temperature crosses a configured cold threshold.
+2. **Valve/flow mismatch:** flow is low while the valve is reported open, without the cold-context condition.
+3. **Flow while closed:** non-trivial flow is recorded while the valve is reported closed.
+
+These are *patterns requiring investigation*, not definitive root-cause labels. A cold-context flow interruption may be caused by a frozen line, blocked nozzle, upstream supply loss, valve malfunction, or faulty sensor/logger. Distinguishing these requires additional context such as pressure, actual valve-position feedback, sensor placement, system topology, and field inspection.
+
+Prototype thresholds are in `engine/diagnostics.py`. Do not apply them to a real installation without review by the system operator.
+
+## Run tests
+
+```bash
+python -m pytest -q
+```
+
+## Project structure
+
+```text
+pipeguard/
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+├── engine/
+│   ├── __init__.py
+│   ├── telemetry.py
+│   └── diagnostics.py
+├── data/
+│   └── sample_telemetry.csv
+├── tests/
+│   └── test_diagnostics.py
+└── docs/
+    └── methodology.md
+```
+
+## Roadmap
+
+- [ ] Confirm real sensor names, units, sampling cadence, and valve-state semantics with field operators.
+- [ ] Add pressure and actual valve-position feedback if available.
+- [ ] Calibrate thresholds against reviewed historical incidents.
+- [ ] Add configurable site profiles and operator-reviewed incident labels.
+- [ ] Evaluate false positives/false negatives on labelled data before any operational deployment.
+
+## Acknowledgement and scope
+
+This is an independent student prototype inspired by published work on artificial ice reservoirs and operational monitoring. It is not affiliated with, endorsed by, or deployed by HIAL or any Ice Stupa operator.
