@@ -1,92 +1,445 @@
 from pathlib import Path
+
 import pandas as pd
-import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from engine.telemetry import load_telemetry, validate_telemetry
 from engine.diagnostics import detect_events, summarize_event
 
-st.set_page_config(page_title="PipeGuard", page_icon="🧊", layout="wide")
-st.title("🧊 PipeGuard")
-st.caption("Explainable telemetry integrity checks and operational event replay for Ice Stupa pipeline systems")
-st.info("Research prototype. Demo data is synthetic; alerts are rule-based indicators, not confirmed field diagnoses.")
+st.set_page_config(
+    page_title="PipeGuard | Telemetry Research",
+    page_icon="PG",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
+# ---------------------------------------------------------------------
+# Visual system: restrained scientific / research-instrument aesthetic
+# ---------------------------------------------------------------------
+NAVY = "#233C57"
+BLUE = "#4C8199"
+PALE_BLUE = "#EAF1F5"
+INK = "#263746"
+MUTED = "#71808D"
+LINE = "#DCE3E8"
+PAPER = "#F7F8F6"
+AMBER = "#B77B32"
+RED = "#A64D4D"
+GREEN = "#4E7866"
+
+st.markdown(
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+      :root { --pg-navy:#233C57; --pg-blue:#4C8199; --pg-ink:#263746; --pg-muted:#71808D; --pg-line:#DCE3E8; }
+      html, body, [class*="css"] { font-family:'DM Sans',sans-serif; color:var(--pg-ink); }
+      .stApp { background:#F7F8F6; }
+      [data-testid="stHeader"] { background:rgba(247,248,246,.92); }
+      [data-testid="stSidebar"] { background:#F0F3F4; border-right:1px solid #DCE3E8; }
+      [data-testid="stSidebar"] > div { padding-top:1.5rem; }
+      .block-container { max-width:1440px; padding-top:2rem; padding-bottom:3rem; }
+      h1,h2,h3 { color:#233C57 !important; letter-spacing:-.035em; }
+      h1 { font-weight:600 !important; }
+      h2 { font-weight:600 !important; }
+      h3 { font-weight:600 !important; }
+      p, li { line-height:1.65; }
+      .pg-kicker { color:#71808D; font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.11em; text-transform:uppercase; }
+      .pg-brand { color:#233C57; font-size:1.12rem; font-weight:700; letter-spacing:.12em; }
+      .pg-subbrand { color:#71808D; font-family:'IBM Plex Mono',monospace; font-size:.62rem; letter-spacing:.07em; margin-top:.2rem; }
+      .pg-rule { border:0; border-top:1px solid #DCE3E8; margin:1.15rem 0 1.35rem 0; }
+      .pg-panel { background:#FFFFFF; border:1px solid #DCE3E8; border-radius:8px; padding:1rem 1.1rem; }
+      .pg-panel-label { color:#71808D; font-family:'IBM Plex Mono',monospace; font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; }
+      .pg-panel-value { color:#233C57; font-size:1.65rem; font-weight:600; letter-spacing:-.04em; margin-top:.35rem; }
+      .pg-panel-note { color:#71808D; font-size:.76rem; margin-top:.2rem; }
+      .pg-status { display:inline-block; border:1px solid #D9C69E; color:#8B642B; background:#FBF6EA; border-radius:3px; padding:4px 8px; font-family:'IBM Plex Mono',monospace; font-size:.64rem; letter-spacing:.06em; }
+      .pg-section { color:#233C57; font-size:1.08rem; font-weight:600; margin-bottom:.15rem; }
+      .pg-small { color:#71808D; font-size:.82rem; }
+      .pg-mono { font-family:'IBM Plex Mono',monospace; }
+      div[data-testid="stMetric"] { background:#FFFFFF; border:1px solid #DCE3E8; padding:14px 16px; border-radius:8px; }
+      div[data-testid="stMetricLabel"] { color:#71808D; font-size:.72rem; }
+      div[data-testid="stMetricValue"] { color:#233C57; font-weight:600; }
+      .stTabs [data-baseweb="tab-list"] { gap:1.2rem; border-bottom:1px solid #DCE3E8; }
+      .stTabs [data-baseweb="tab"] { color:#71808D; font-size:.86rem; padding:0 0 12px 0; }
+      .stTabs [aria-selected="true"] { color:#233C57 !important; border-bottom-color:#4C8199 !important; }
+      .stButton button, .stDownloadButton button { border-radius:5px; border:1px solid #C9D4DB; color:#233C57; background:white; }
+      .stButton button:hover, .stDownloadButton button:hover { border-color:#4C8199; color:#233C57; }
+      [data-testid="stDataFrame"] { border:1px solid #DCE3E8; border-radius:6px; }
+      footer { visibility:hidden; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def section(kicker: str, title: str, note: str = "") -> None:
+    st.markdown(f'<div class="pg-kicker">{kicker}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="pg-section">{title}</div>', unsafe_allow_html=True)
+    if note:
+        st.markdown(f'<div class="pg-small">{note}</div>', unsafe_allow_html=True)
+
+
+def metric_panel(label: str, value: str, note: str = "") -> None:
+    st.markdown(
+        f'<div class="pg-panel"><div class="pg-panel-label">{label}</div>'
+        f'<div class="pg-panel-value">{value}</div><div class="pg-panel-note">{note}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def style_figure(fig: go.Figure, height: int = 330) -> go.Figure:
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#FFFFFF",
+        font=dict(family="DM Sans, sans-serif", color=INK, size=12),
+        margin=dict(l=12, r=18, t=42, b=12),
+        title=dict(font=dict(size=14, color=NAVY), x=0.02, xanchor="left"),
+        legend=dict(orientation="h", y=1.12, x=0, font=dict(size=10)),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=LINE, font=dict(color=INK)),
+    )
+    fig.update_xaxes(showgrid=False, linecolor=LINE, tickfont=dict(color=MUTED, size=10))
+    fig.update_yaxes(showgrid=True, gridcolor="#EDF1F3", zeroline=False, tickfont=dict(color=MUTED, size=10))
+    return fig
+
+
+def signal_chart(data: pd.DataFrame, column: str, label: str, unit: str, color: str) -> go.Figure:
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=data["timestamp"],
+            y=data[column],
+            mode="lines",
+            name=label,
+            line=dict(color=color, width=2),
+            connectgaps=False,
+            hovertemplate="%{x|%d %b %H:%M}<br>%{y:.3f} " + unit + "<extra></extra>",
+        )
+    )
+    fig.update_layout(title=label, yaxis_title=unit, xaxis_title=None)
+    return style_figure(fig, 270)
+
+
+# ---------------------------------------------------------------------
+# Sidebar: source and navigation
+# ---------------------------------------------------------------------
 with st.sidebar:
-    st.header("Telemetry source")
-    uploaded = st.file_uploader("Upload a CSV telemetry log", type=["csv"])
-    if uploaded:
+    st.markdown('<div class="pg-brand">PIPEGUARD</div>', unsafe_allow_html=True)
+    st.markdown('<div class="pg-subbrand">INFRASTRUCTURE TELEMETRY RESEARCH</div>', unsafe_allow_html=True)
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    st.markdown('<div class="pg-kicker">Workspace</div>', unsafe_allow_html=True)
+    page = st.radio(
+        "Workspace navigation",
+        ["System overview", "Telemetry monitor", "Incident investigation", "Sensor integrity", "Methodology"],
+        label_visibility="collapsed",
+    )
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    st.markdown('<div class="pg-kicker">Data source</div>', unsafe_allow_html=True)
+    uploaded = st.file_uploader("Import telemetry CSV", type=["csv"])
+    if uploaded is not None:
         raw = pd.read_csv(uploaded)
         source_label = uploaded.name
+        demo_mode = False
     else:
         sample_path = Path(__file__).parent / "data" / "sample_telemetry.csv"
         raw = pd.read_csv(sample_path)
         source_label = "Built-in synthetic demonstration"
-    st.caption(f"Source: {source_label}")
-    st.markdown("**Expected columns**")
-    st.code("timestamp\nambient_temp\nwater_temp\nflow_rate\nvalve_state", language="text")
+        demo_mode = True
+    st.caption(f"Active source: {source_label}")
+    st.markdown("**Required fields**")
+    st.code("timestamp\\nambient_temp\\nwater_temp\\nflow_rate\\nvalve_state", language="text")
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    st.caption("Independent research prototype · Not an operational control system")
 
+
+# ---------------------------------------------------------------------
+# Data preparation
+# ---------------------------------------------------------------------
 try:
     df = load_telemetry(raw)
 except ValueError as exc:
     st.error(str(exc))
     st.stop()
 
+if df.empty:
+    st.error("The uploaded file contains no telemetry records.")
+    st.stop()
+
 quality = validate_telemetry(df)
 events = detect_events(df)
+valid_time = df["timestamp"].dropna()
+duration_hours = (
+    (valid_time.max() - valid_time.min()).total_seconds() / 3600
+    if len(valid_time) > 1
+    else 0.0
+)
+source_badge = "SYNTHETIC DEMONSTRATION DATA" if demo_mode else "USER-UPLOADED TELEMETRY"
 
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Records", f"{len(df):,}")
-m2.metric("Flagged events", len(events))
-m3.metric("Data-quality flags", len(quality))
-m4.metric("Time span", f"{(df.timestamp.max()-df.timestamp.min()).total_seconds()/3600:.1f} h")
+# Header is intentionally restrained: this is a research instrument, not a marketing page.
+left, right = st.columns([4, 1])
+with left:
+    st.markdown('<div class="pg-kicker">ICE STUPA SYSTEMS / TELEMETRY REVIEW</div>', unsafe_allow_html=True)
+    st.title("PipeGuard")
+    st.markdown(
+        '<div class="pg-small">Telemetry integrity assessment and evidence-based operational event reconstruction.</div>',
+        unsafe_allow_html=True,
+    )
+with right:
+    st.markdown(f'<div style="text-align:right;padding-top:1.1rem"><span class="pg-status">{source_badge}</span></div>', unsafe_allow_html=True)
+st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["Overview", "Event replay", "Data quality", "Methodology"])
-with tab1:
-    st.subheader("Telemetry overview")
-    metric = st.selectbox("Signal", ["flow_rate", "ambient_temp", "water_temp"], format_func=lambda x: {"flow_rate":"Flow rate", "ambient_temp":"Ambient temperature", "water_temp":"Water temperature"}[x])
-    fig = px.line(df, x="timestamp", y=metric, title=f"{metric.replace('_',' ').title()} over time")
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(df.tail(20), use_container_width=True, hide_index=True)
+if demo_mode:
+    st.info(
+        "Demonstration environment. The included records are synthetic and illustrate the analysis workflow; "
+        "they are not measurements from an Ice Stupa installation."
+    )
 
-with tab2:
-    st.subheader("Detected operational events")
+# Shared compact operational summary
+a, b, c, d = st.columns(4)
+with a:
+    metric_panel("Telemetry records", f"{len(df):,}", "Rows in active dataset")
+with b:
+    metric_panel("Flagged intervals", f"{len(events):02d}", "Rule-based indicators")
+with c:
+    metric_panel("Quality observations", f"{len(quality):02d}", "Validation flags")
+with d:
+    metric_panel("Observation window", f"{duration_hours:.1f} h", "From first to last timestamp")
+
+st.write("")
+
+# ---------------------------------------------------------------------
+# System overview
+# ---------------------------------------------------------------------
+if page == "System overview":
+    section("01 / SYSTEM OVERVIEW", "Operational data summary", "A concise view of the current telemetry record and the checks applied to it.")
+    col1, col2 = st.columns([1.35, 1])
+    with col1:
+        section("SIGNAL PROFILE", "Flow-rate history", "Recorded flow across the observation window.")
+        st.plotly_chart(signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE), use_container_width=True)
+    with col2:
+        section("EVENT REGISTER", "Flagged intervals", "Patterns requiring operator review; not confirmed fault diagnoses.")
+        if events:
+            event_table = pd.DataFrame(
+                [
+                    {
+                        "ID": e["event_id"],
+                        "Pattern": e["title"],
+                        "Severity": e["severity"].upper(),
+                        "Start": e["start"].strftime("%d %b %H:%M") if pd.notna(e["start"]) else "—",
+                        "Duration": f'{e["duration_minutes"]:.1f} min',
+                    }
+                    for e in events
+                ]
+            )
+            st.dataframe(event_table, use_container_width=True, hide_index=True)
+        else:
+            st.success("No intervals were flagged by the current prototype rules.")
+        if quality:
+            st.caption(f"{len(quality)} data-quality observation(s) require review.")
+        else:
+            st.caption("No issues detected by the current data-quality checks.")
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("PROCESS", "Analysis sequence", "Each stage is explicit and independently inspectable.")
+    steps = st.columns(4)
+    for box, number, title, desc in zip(
+        steps,
+        ["01", "02", "03", "04"],
+        ["Ingest", "Validate", "Detect", "Reconstruct"],
+        [
+            "Read timestamped telemetry from a CSV export.",
+            "Check schema, missingness, cadence and value ranges.",
+            "Apply transparent, configurable pattern rules.",
+            "Review the evidence and limitations around each event.",
+        ],
+    ):
+        with box:
+            st.markdown(
+                f'<div class="pg-panel"><div class="pg-kicker">{number}</div>'
+                f'<div style="font-weight:600;color:{NAVY};margin:.45rem 0">{title}</div>'
+                f'<div class="pg-small">{desc}</div></div>',
+                unsafe_allow_html=True,
+            )
+
+# ---------------------------------------------------------------------
+# Telemetry monitor
+# ---------------------------------------------------------------------
+elif page == "Telemetry monitor":
+    section("02 / TELEMETRY MONITOR", "Sensor time series", "Inspect each signal independently so unlike physical units are never placed on a shared scale.")
+    signal_options = {
+        "Flow rate": ("flow_rate", "dataset units", BLUE),
+        "Ambient temperature": ("ambient_temp", "°C", NAVY),
+        "Water temperature": ("water_temp", "°C", GREEN),
+    }
+    selected = st.selectbox("Signal under inspection", list(signal_options))
+    column, unit, color = signal_options[selected]
+    st.plotly_chart(signal_chart(df, column, selected, unit, color), use_container_width=True)
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("RECORD EXPLORER", "Recent telemetry rows", "Chronological records after timestamp parsing and normalisation.")
+    st.dataframe(df.tail(100), use_container_width=True, hide_index=True)
+    st.download_button(
+        "Export normalised telemetry",
+        df.to_csv(index=False).encode("utf-8"),
+        file_name="pipeguard_normalised_telemetry.csv",
+        mime="text/csv",
+    )
+
+# ---------------------------------------------------------------------
+# Incident investigation
+# ---------------------------------------------------------------------
+elif page == "Incident investigation":
+    section("03 / INCIDENT INVESTIGATION", "Event reconstruction", "Select a flagged interval to inspect its duration, evidence and surrounding signal behaviour.")
     if not events:
         st.success("No events were flagged by the configured rules.")
     else:
-        options = {f"{e['event_id']} · {e['title']} · {e['start'].strftime('%Y-%m-%d %H:%M:%S')}": e for e in events}
-        selected_label = st.selectbox("Select an event", list(options))
-        event = options[selected_label]
-        st.markdown(f"### {event['title']}")
-        st.warning(event["severity"] + " · " + event["confidence"] + " confidence")
-        st.write(event["description"])
-        st.markdown("**Evidence**")
-        for item in event["evidence"]:
-            st.write("- " + item)
-        st.markdown("**What this does not establish**")
-        st.write(event["limitations"])
-        window = df[(df.timestamp >= event["start"] - pd.Timedelta(minutes=15)) & (df.timestamp <= event["end"] + pd.Timedelta(minutes=15))]
-        fig = px.line(window, x="timestamp", y=["flow_rate", "ambient_temp", "water_temp"], title="Event context (different units; inspect individually)")
-        st.plotly_chart(fig, use_container_width=True)
-        st.download_button("Download event report", summarize_event(event), file_name=f"{event['event_id']}_report.txt")
-    if events:
-        st.download_button("Export all event flags as CSV", pd.DataFrame([{k:v for k,v in e.items() if k not in ("evidence",)} for e in events]).to_csv(index=False), file_name="pipeguard_events.csv", mime="text/csv")
+        labels = {
+            f'{e["event_id"]}  |  {e["title"]}  |  {e["start"].strftime("%Y-%m-%d %H:%M") if pd.notna(e["start"]) else "Unknown time"}': e
+            for e in events
+        }
+        selected_label = st.selectbox("Incident record", list(labels))
+        event = labels[selected_label]
+        severity_color = AMBER if event["severity"].lower() == "high" else BLUE
+        st.markdown(
+            f'<div class="pg-panel"><div class="pg-kicker">{event["event_id"]} / {event["code"]}</div>'
+            f'<div style="font-size:1.25rem;font-weight:600;color:{NAVY};margin:.4rem 0">{event["title"]}</div>'
+            f'<span style="color:{severity_color};font-family:IBM Plex Mono,monospace;font-size:.72rem">'
+            f'{event["severity"].upper()} PRIORITY · {event["confidence"].upper()} CONFIDENCE</span>'
+            f'<div class="pg-small" style="margin-top:.65rem">{event["description"]}</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.write("")
+        x1, x2, x3 = st.columns(3)
+        with x1:
+            metric_panel("Start time", event["start"].strftime("%d %b %Y · %H:%M") if pd.notna(event["start"]) else "—")
+        with x2:
+            metric_panel("End time", event["end"].strftime("%d %b %Y · %H:%M") if pd.notna(event["end"]) else "—")
+        with x3:
+            metric_panel("Duration", f'{event["duration_minutes"]:.1f} min')
+        st.write("")
+        before = event["start"] - pd.Timedelta(minutes=15)
+        after = event["end"] + pd.Timedelta(minutes=15)
+        window = df[(df["timestamp"] >= before) & (df["timestamp"] <= after)]
+        section("EVENT CONTEXT", "Signals surrounding the flagged interval", "Separate scales preserve the physical meaning of each measurement.")
+        for name, col, unit, color in [
+            ("Flow rate", "flow_rate", "dataset units", BLUE),
+            ("Ambient temperature", "ambient_temp", "°C", NAVY),
+            ("Water temperature", "water_temp", "°C", GREEN),
+        ]:
+            fig = signal_chart(window, col, name, unit, color)
+            fig.add_vrect(x0=event["start"], x1=event["end"], fillcolor="#E9B65D", opacity=0.16, line_width=0)
+            st.plotly_chart(fig, use_container_width=True)
+        e1, e2 = st.columns(2)
+        with e1:
+            section("OBSERVED EVIDENCE", "What the telemetry shows")
+            for item in event["evidence"]:
+                st.markdown(f"- {item}")
+        with e2:
+            section("DIAGNOSTIC LIMITS", "What this event does not establish")
+            st.warning(event["limitations"])
+        st.download_button(
+            "Download incident report",
+            summarize_event(event).encode("utf-8"),
+            file_name=f'{event["event_id"]}_report.txt',
+            mime="text/plain",
+        )
+        st.download_button(
+            "Export all flagged intervals",
+            pd.DataFrame([{k: v for k, v in e.items() if k != "evidence"} for e in events]).to_csv(index=False).encode("utf-8"),
+            file_name="pipeguard_event_register.csv",
+            mime="text/csv",
+        )
 
-with tab3:
-    st.subheader("Telemetry quality checks")
+# ---------------------------------------------------------------------
+# Sensor integrity
+# ---------------------------------------------------------------------
+elif page == "Sensor integrity":
+    section("04 / SENSOR INTEGRITY", "Data-quality assessment", "Telemetry reliability is assessed separately from operational anomaly detection.")
+    counts = {}
     if quality:
-        st.dataframe(pd.DataFrame(quality), use_container_width=True, hide_index=True)
+        qdf = pd.DataFrame(quality)
+        counts = qdf["check"].value_counts().to_dict()
+        q1, q2 = st.columns([1, 1.4])
+        with q1:
+            section("VALIDATION PROFILE", "Flags by check")
+            chart = go.Figure(
+                go.Bar(
+                    x=list(counts.values()),
+                    y=list(counts.keys()),
+                    orientation="h",
+                    marker_color=BLUE,
+                    text=list(counts.values()),
+                    textposition="outside",
+                )
+            )
+            chart.update_layout(xaxis_title="Number of observations", yaxis_title=None, showlegend=False)
+            st.plotly_chart(style_figure(chart, 280), use_container_width=True)
+        with q2:
+            section("ISSUE REGISTER", "Individual observations")
+            st.dataframe(qdf, use_container_width=True, hide_index=True)
     else:
-        st.success("No data-quality issues detected by the current checks.")
-    st.caption("Checks cover missing values, duplicate timestamps, irregular sampling, invalid ranges and stale/constant signals. Thresholds are configurable in engine/telemetry.py.")
+        st.success("No data-quality issues were detected by the current validation checks.")
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("VALIDATION SCOPE", "Checks currently implemented")
+    checks = [
+        ("Missing or unparseable values", "Identifies blank fields and timestamps or measurements that could not be parsed."),
+        ("Duplicate timestamps", "Flags records sharing the same timestamp."),
+        ("Irregular sampling", "Identifies unusually long gaps relative to the median observed interval."),
+        ("Sanity-range violations", "Flags values outside broad prototype bounds; these are not site-calibrated limits."),
+        ("Constant signals", "Flags a measurement that remains unchanged across the available records."),
+    ]
+    for title, desc in checks:
+        st.markdown(
+            f'<div style="padding:.7rem 0;border-bottom:1px solid {LINE}">'
+            f'<div style="font-weight:600;color:{NAVY}">{title}</div>'
+            f'<div class="pg-small">{desc}</div></div>',
+            unsafe_allow_html=True,
+        )
+    st.caption("Validation rules and prototype ranges are defined in engine/telemetry.py.")
 
-with tab4:
-    st.subheader("How PipeGuard works")
-    st.markdown("""
-    1. **Ingest** timestamped telemetry from a CSV export.
-    2. **Validate** schema, timestamp order, missingness, duplicates and basic physical ranges.
-    3. **Detect** patterns such as low-temperature flow interruption and valve/flow inconsistency.
-    4. **Replay** the time window around each event and present the evidence.
-    5. **Qualify** conclusions: the tool flags patterns, not definitive physical root causes.
+# ---------------------------------------------------------------------
+# Methodology and limitations
+# ---------------------------------------------------------------------
+elif page == "Methodology":
+    section("05 / METHODOLOGY", "Transparent rules. Qualified conclusions.", "PipeGuard is a research prototype for post-event telemetry review.")
+    st.markdown(
+        """
+        **Processing pipeline**
 
-    **Important limitations:** with ambient temperature, water temperature, flow rate and commanded valve state alone, a stopped flow cannot reliably be classified as a frozen pipe, blockage, burst, supply interruption or failed valve. Pressure, actual valve-position feedback, sensor placement and site-specific operating thresholds would improve diagnosis.
-    """)
+        1. **Ingest** — read a CSV export containing timestamp, ambient temperature,
+           water temperature, flow rate and commanded valve state.
+        2. **Validate** — parse timestamps, normalise valve states and inspect missing
+           values, duplicate records, sampling gaps, broad sanity ranges and constant signals.
+        3. **Detect** — apply explicit rules to identify selected flow/valve/temperature patterns.
+        4. **Reconstruct** — inspect the time window around each flagged interval and export its evidence.
+        5. **Qualify** — report diagnostic limitations rather than presenting a pattern as a confirmed physical cause.
+        """
+    )
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("RULE SET", "Operational patterns")
+    rule_rows = [
+        ("Cold-context flow interruption", "Low flow + valve reported open + at least one temperature at/below the configured cold threshold."),
+        ("Valve/flow state mismatch", "Low flow + valve reported open, without the configured cold-context trigger."),
+        ("Flow reported while closed", "Non-trivial flow while the valve is reported closed."),
+    ]
+    for title, desc in rule_rows:
+        st.markdown(
+            f'<div style="padding:.75rem 0;border-bottom:1px solid {LINE}">'
+            f'<div style="font-weight:600;color:{NAVY}">{title}</div><div class="pg-small">{desc}</div></div>',
+            unsafe_allow_html=True,
+        )
+    st.write("")
+    st.warning(
+        "A low-flow event cannot be reliably classified as a frozen pipe, blockage, burst, "
+        "upstream supply interruption, valve fault or sensor fault using these five fields alone. "
+        "Pressure, actual valve-position feedback, sensor placement, system topology and field inspection "
+        "would improve diagnosis."
+    )
+    st.markdown("**Prototype thresholds**")
+    st.code("Ambient cold threshold: -5.0 °C\\nWater cold threshold: 1.0 °C\\nLow-flow threshold: 0.05 (dataset units)", language="text")
+    st.caption("Thresholds are illustrative and uncalibrated. They must be reviewed with operators before use on real telemetry.")
+
+# Persistent footer note
+st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+st.markdown(
+    '<div class="pg-kicker">PIPEGUARD · INDEPENDENT STUDENT RESEARCH PROTOTYPE · NOT AFFILIATED WITH OR ENDORSED BY HIAL</div>',
+    unsafe_allow_html=True,
+)
