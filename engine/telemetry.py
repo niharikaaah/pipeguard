@@ -23,6 +23,9 @@ def validate_telemetry(df: pd.DataFrame) -> list[dict]:
         n = int(df[col].isna().sum())
         if n:
             add("missing_values", "warning", "all", f"{col}: {n} missing or unparseable value(s)")
+    invalid_valve = df["valve_state"].notna() & ~df["valve_state"].isin(["open", "closed"])
+    for idx in df.index[invalid_valve]:
+        add("invalid_valve_state", "warning", int(idx), f"Unrecognised valve state: {df.loc[idx, 'valve_state']}")
     dup = df["timestamp"].duplicated(keep=False)
     for idx in df.index[dup]:
         add("duplicate_timestamp", "warning", int(idx), "Timestamp is duplicated")
