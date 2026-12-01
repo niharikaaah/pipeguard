@@ -162,14 +162,14 @@ valve_state""", language="text")
         "timestamp,ambient_temp,water_temp,flow_rate,valve_state\n".encode("utf-8"),
         file_name="pipeguard_csv_template.csv",
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
     st.download_button(
         "Download synthetic example",
         sample_path.read_bytes(),
         file_name="pipeguard_synthetic_example.csv",
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
     st.caption("Use the template for your own export. The example contains synthetic demonstration records only.")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
@@ -246,7 +246,7 @@ if page == "System overview":
     col1, col2 = st.columns([1.35, 1])
     with col1:
         section("SIGNAL PROFILE", "Flow-rate history", "Recorded flow across the observation window.")
-        st.plotly_chart(signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE), use_container_width=True)
+        st.plotly_chart(signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE), width="stretch")
     with col2:
         section("EVENT REGISTER", "Flagged intervals", "Patterns requiring operator review; not confirmed fault diagnoses.")
         if events:
@@ -262,7 +262,7 @@ if page == "System overview":
                     for e in events
                 ]
             )
-            st.dataframe(event_table, use_container_width=True, hide_index=True)
+            st.dataframe(event_table, width="stretch", hide_index=True)
         else:
             st.success("No intervals were flagged by the current prototype rules.")
         if quality:
@@ -303,10 +303,10 @@ elif page == "Telemetry monitor":
     }
     selected = st.selectbox("Signal under inspection", list(signal_options))
     column, unit, color = signal_options[selected]
-    st.plotly_chart(signal_chart(df, column, selected, unit, color), use_container_width=True)
+    st.plotly_chart(signal_chart(df, column, selected, unit, color), width="stretch")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     section("RECORD EXPLORER", "Recent telemetry rows", "Chronological records after timestamp parsing and normalisation.")
-    st.dataframe(df.tail(100), use_container_width=True, hide_index=True)
+    st.dataframe(df.tail(100), width="stretch", hide_index=True)
     st.download_button(
         "Export normalised telemetry",
         df.to_csv(index=False).encode("utf-8"),
@@ -346,8 +346,8 @@ elif page == "Incident investigation":
         with x3:
             metric_panel("Observed sample span", f'{event["duration_minutes"]:.1f} min', f'{event.get("sample_count", 0)} flagged sample(s)')
         st.write("")
-        before = event["start"] - pd.Timedelta(minutes=15)
-        after = event["end"] + pd.Timedelta(minutes=15)
+        before = event["start"] - pd.Timedelta("15min")
+        after = event["end"] + pd.Timedelta("15min")
         window = df[(df["timestamp"] >= before) & (df["timestamp"] <= after)]
         section("EVENT CONTEXT", "Signals surrounding the flagged interval", "Separate scales preserve the physical meaning of each measurement.")
         for name, col, unit, color in [
@@ -357,7 +357,7 @@ elif page == "Incident investigation":
         ]:
             fig = signal_chart(window, col, name, unit, color)
             fig.add_vrect(x0=event["start"], x1=event["end"], fillcolor="#E9B65D", opacity=0.16, line_width=0)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         e1, e2 = st.columns(2)
         with e1:
             section("OBSERVED EVIDENCE", "What the telemetry shows")
@@ -402,7 +402,7 @@ elif page == "Telemetry reliability":
         display_comp = comp.copy()
         display_comp["score"] = display_comp["score"].map(lambda x: f"{x:.1f} / 100" if pd.notna(x) else "Not assessable")
         display_comp["weight"] = display_comp["weight"].map(lambda x: f"{x:.0%}")
-        st.dataframe(display_comp[["component", "score", "weight", "detail"]], use_container_width=True, hide_index=True)
+        st.dataframe(display_comp[["component", "score", "weight", "detail"]], width="stretch", hide_index=True)
         chart_data = [x for x in assessment["components"] if x["score"] is not None]
         if chart_data:
             fig = go.Figure(go.Bar(
@@ -415,7 +415,7 @@ elif page == "Telemetry reliability":
                 hovertemplate="%{y}: %{x:.1f}/100<extra></extra>",
             ))
             fig.update_layout(xaxis=dict(range=[0, 110], title="Component score"), yaxis_title=None, showlegend=False)
-            st.plotly_chart(style_figure(fig, 260), use_container_width=True)
+            st.plotly_chart(style_figure(fig, 260), width="stretch")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     section("REVIEW REQUIRED", "Data-quality observations", "These observations should be checked before interpreting an operational event.")
     if assessment["issues"]:
@@ -468,10 +468,10 @@ elif page == "Sensor integrity":
                 )
             )
             chart.update_layout(xaxis_title="Number of observations", yaxis_title=None, showlegend=False)
-            st.plotly_chart(style_figure(chart, 280), use_container_width=True)
+            st.plotly_chart(style_figure(chart, 280), width="stretch")
         with q2:
             section("ISSUE REGISTER", "Individual observations")
-            st.dataframe(qdf, use_container_width=True, hide_index=True)
+            st.dataframe(qdf, width="stretch", hide_index=True)
     else:
         st.success("No data-quality issues were detected by the current validation checks.")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
