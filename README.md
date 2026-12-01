@@ -82,6 +82,10 @@ GitHub Actions runs syntax checks and the test suite on pushes to `main` and pul
 python -m pytest -q
 ```
 
+## Research and project rationale
+
+Read [why I chose PipeGuard, the research behind the idea, and the sources consulted](docs/research_and_project_rationale.md).
+
 ## Project structure
 
 ```text
