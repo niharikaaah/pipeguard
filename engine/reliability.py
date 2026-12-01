@@ -33,6 +33,8 @@ def assess_reliability(df: pd.DataFrame) -> dict:
     # Completeness: proportion of required cells populated after parsing.
     available = [c for c in REQUIRED if c in df.columns]
     missing_cells = sum(int(df[c].isna().sum()) for c in available)
+    invalid_valve_states = int((df["valve_state"].notna() & ~df["valve_state"].isin(["open", "closed"])).sum())
+    missing_cells += invalid_valve_states
     total_cells = n * len(REQUIRED)
     completeness = 100.0 * (1.0 - missing_cells / total_cells) if total_cells else None
     component_scores.append(("Completeness", completeness, 0.40,
@@ -121,6 +123,7 @@ def assess_reliability(df: pd.DataFrame) -> dict:
         "metrics": {
             "records": n,
             "missing_required_cells": missing_cells,
+            "invalid_valve_states": invalid_valve_states,
             "invalid_timestamps": invalid_ts,
             "duplicate_timestamp_rows": duplicate_rows,
             "constant_signals": constant_signals,
