@@ -38,7 +38,7 @@ def load_telemetry(data: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Missing required columns: " + ", ".join(missing))
 
     df = df[REQUIRED].copy()
-    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], format="mixed", errors="coerce", utc=True)
     for col in NUMERIC:
         df[col] = pd.to_numeric(df[col], errors="coerce")
         # Infinite values are unusable measurements, not extreme valid readings.
