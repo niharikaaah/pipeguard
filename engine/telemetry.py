@@ -10,7 +10,7 @@ def load_telemetry(data: pd.DataFrame) -> pd.DataFrame:
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce", utc=True)
     for col in ["ambient_temp", "water_temp", "flow_rate"]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
-    df["valve_state"] = df["valve_state"].astype(str).str.strip().str.lower()
+    df["valve_state"] = df["valve_state"].astype("string").str.strip().str.lower()
     df.loc[df["valve_state"].isin(["1", "true", "open", "on"]), "valve_state"] = "open"
     df.loc[df["valve_state"].isin(["0", "false", "closed", "off"]), "valve_state"] = "closed"
     return df.sort_values("timestamp", kind="stable").reset_index(drop=True)
