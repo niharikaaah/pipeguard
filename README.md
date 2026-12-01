@@ -17,6 +17,7 @@ The app opens with a bundled synthetic dataset, so a reviewer can explore it imm
 - Flow, ambient-temperature and water-temperature timelines
 - Incident investigation with surrounding readings, evidence and diagnostic limitations
 - Telemetry reliability screening with component-level explanations
+- Data Lab for CSV upload, dataset screening, event results and a synthetic rule benchmark
 - Sensor-integrity checks and downloadable reports
 
 The included scenario illustrates three rule-based patterns: cold-context low flow while the valve is reported open, low flow without the cold-context trigger, and flow reported while the valve is reported closed. These are indicators for review, not diagnoses.
