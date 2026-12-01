@@ -155,7 +155,7 @@ flow_rate
 valve_state""", language="text")
     st.download_button(
         "Download CSV template",
-        "timestamp,ambient_temp,water_temp,flow_rate,valve_state\\n".encode("utf-8"),
+        "timestamp,ambient_temp,water_temp,flow_rate,valve_state\n".encode("utf-8"),
         file_name="pipeguard_csv_template.csv",
         mime="text/csv",
         use_container_width=True,
@@ -431,7 +431,7 @@ elif page == "Telemetry reliability":
     report_lines += [f'- {x["component"]}: {x["score"] if x["score"] is not None else "Not assessable"} / 100; {x["detail"]}' for x in assessment["components"]]
     report_lines += ["", "Review observations:"] + [f"- {x}" for x in assessment["issues"]]
     report_lines += ["", "This screening index is not a sensor-accuracy probability or a measure of physical system health. Generic prototype bounds and cadence rules require site-specific review."]
-    st.download_button("Download reliability assessment", "\\n".join(report_lines).encode("utf-8"), file_name="pipeguard_reliability_assessment.txt", mime="text/plain")
+    st.download_button("Download reliability assessment", "\n".join(report_lines).encode("utf-8"), file_name="pipeguard_reliability_assessment.txt", mime="text/plain")
 
 # ---------------------------------------------------------------------
 # Sensor integrity
@@ -519,7 +519,7 @@ elif page == "Methodology":
         "would improve diagnosis."
     )
     st.markdown("**Prototype thresholds**")
-    st.code("Ambient cold threshold: -5.0 °C\\nWater cold threshold: 1.0 °C\\nLow-flow threshold: 0.05 (dataset units)", language="text")
+    st.code("Ambient cold threshold: -5.0 °C\nWater cold threshold: 1.0 °C\nLow-flow threshold: 0.05 (dataset units)", language="text")
     st.caption("Thresholds are illustrative and uncalibrated. They must be reviewed with operators before use on real telemetry.")
 
 # Persistent footer note
