@@ -95,4 +95,3 @@ def run_benchmark() -> dict:
         "passed_cases": exact_matches,
         "scope": "Self-authored synthetic rule-check cases; not independent or field validation.",
     }
-}
