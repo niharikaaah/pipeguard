@@ -62,7 +62,7 @@ The reliability workspace reports a screening index from 0–100 based on comple
 
 The index is **not** a probability of sensor accuracy, a certification of data quality, or a measure of physical system health. The cadence threshold is inferred from the dataset's median positive interval, and range bounds are generic prototype bounds. Both require review against actual site instrumentation and expected sampling plans. Review the component breakdown and observations rather than relying on the headline number alone.
 
-## Diagnostic logic
+See [the synthetic demonstration walkthrough](docs/demo_walkthrough.md) for a reviewer-friendly route through the bundled sample and suggested interpretation language.\n\n## Diagnostic logic
 
 1. **Cold-context flow interruption:** flow is at/below the configured low-flow threshold while the valve is reported open and either ambient or water temperature crosses a configured cold threshold.
 2. **Valve/flow mismatch:** flow is low while the valve is reported open, without the cold-context condition.
@@ -89,13 +89,19 @@ pipeguard/
 ├── engine/
 │   ├── __init__.py
 │   ├── telemetry.py
-│   └── diagnostics.py
+│   ├── diagnostics.py
+│   └── reliability.py
 ├── data/
 │   └── sample_telemetry.csv
 ├── tests/
-│   └── test_diagnostics.py
+│   ├── test_diagnostics.py
+│   └── test_reliability.py
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 └── docs/
-    └── methodology.md
+    ├── methodology.md
+    └── demo_walkthrough.md
 ```
 
 ## Roadmap
