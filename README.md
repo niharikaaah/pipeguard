@@ -4,7 +4,6 @@ PipeGuard reviews timestamped telemetry from Ice Stupa pipeline systems, checkin
 
 **Source code:** [GitHub repository](https://github.com/niharikaaah/pipeguard)
 
-**Live demo:** The Streamlit Community Cloud deployment link will be added here after its public URL has been verified.
 
 ## Scope
 
@@ -34,7 +33,7 @@ python -m venv .venv
 
 Activate the environment:
 
-- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+- Windows PowerShell: `.venv\Scripts\Activate.ps1`
 - macOS/Linux: `source .venv/bin/activate`
 
 Install and run:
