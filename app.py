@@ -6,6 +6,7 @@ import streamlit as st
 
 from engine.telemetry import load_telemetry, validate_telemetry
 from engine.diagnostics import detect_events, summarize_event
+from engine.reliability import assess_reliability
 
 st.set_page_config(
     page_title="PipeGuard | Telemetry Research",
@@ -130,7 +131,7 @@ with st.sidebar:
     st.markdown('<div class="pg-kicker">Workspace</div>', unsafe_allow_html=True)
     page = st.radio(
         "Workspace navigation",
-        ["System overview", "Telemetry monitor", "Incident investigation", "Sensor integrity", "Methodology"],
+        ["System overview", "Telemetry monitor", "Incident investigation", "Telemetry reliability", "Sensor integrity", "Methodology"],
         label_visibility="collapsed",
     )
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
@@ -347,6 +348,71 @@ elif page == "Incident investigation":
             file_name="pipeguard_event_register.csv",
             mime="text/csv",
         )
+
+# ---------------------------------------------------------------------
+# Telemetry reliability
+# ---------------------------------------------------------------------
+elif page == "Telemetry reliability":
+    assessment = assess_reliability(df)
+    section("04 / TELEMETRY RELIABILITY", "Can this dataset be trusted?", "A transparent screening of data completeness and integrity. This is not a probability that a sensor is correct or that the physical system is healthy.")
+    if assessment["score"] is None:
+        st.warning("Reliability is not assessable from this dataset.")
+    else:
+        score_col, grade_col, records_col = st.columns([1, 1, 1])
+        with score_col:
+            metric_panel("Screening index", f'{assessment["score"]:.1f} / 100', "Weighted score across assessable components")
+        with grade_col:
+            metric_panel("Review category", assessment["grade"], "Screening category, not a certification")
+        with records_col:
+            metric_panel("Records assessed", f'{assessment["metrics"]["records"]:,}', "Rows in the active dataset")
+        st.write("")
+        section("COMPONENT BREAKDOWN", "What contributes to the score", "Completeness 40%, timestamp integrity 20%, sampling cadence 30%, value plausibility 10%. If a component cannot be assessed, remaining weights are renormalised.")
+        comp = pd.DataFrame(assessment["components"])
+        display_comp = comp.copy()
+        display_comp["score"] = display_comp["score"].map(lambda x: f"{x:.1f} / 100" if pd.notna(x) else "Not assessable")
+        display_comp["weight"] = display_comp["weight"].map(lambda x: f"{x:.0%}")
+        st.dataframe(display_comp[["component", "score", "weight", "detail"]], use_container_width=True, hide_index=True)
+        chart_data = [x for x in assessment["components"] if x["score"] is not None]
+        if chart_data:
+            fig = go.Figure(go.Bar(
+                x=[x["score"] for x in chart_data],
+                y=[x["component"] for x in chart_data],
+                orientation="h",
+                marker_color=BLUE,
+                text=[f'{x["score"]:.1f}' for x in chart_data],
+                textposition="outside",
+                hovertemplate="%{y}: %{x:.1f}/100<extra></extra>",
+            ))
+            fig.update_layout(xaxis=dict(range=[0, 110], title="Component score"), yaxis_title=None, showlegend=False)
+            st.plotly_chart(style_figure(fig, 260), use_container_width=True)
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("REVIEW REQUIRED", "Data-quality observations", "These observations should be checked before interpreting an operational event.")
+    if assessment["issues"]:
+        for issue in assessment["issues"]:
+            st.markdown(f"- {issue}")
+    else:
+        st.success("No additional review observations were raised by these screening rules.")
+    metrics = assessment["metrics"]
+    m1, m2, m3 = st.columns(3)
+    with m1:
+        metric_panel("Missing required cells", str(metrics.get("missing_required_cells", 0)))
+    with m2:
+        metric_panel("Duplicate timestamp rows", str(metrics.get("duplicate_timestamp_rows", 0)))
+    with m3:
+        metric_panel("Sampling gaps", str(metrics.get("sampling_gaps", "Not assessable")))
+    st.info("A constant sensor signal is reported for review but is not automatically penalised: a genuinely steady physical condition can produce a constant reading. Confirm expected sensor behaviour with the operator.")
+    report_lines = [
+        "PipeGuard telemetry reliability screening",
+        f'Screening index: {assessment["score"] if assessment["score"] is not None else "Not assessable"}',
+        f'Category: {assessment["grade"]}',
+        f'Records: {metrics.get("records", 0)}',
+        "",
+        "Components:",
+    ]
+    report_lines += [f'- {x["component"]}: {x["score"] if x["score"] is not None else "Not assessable"} / 100; {x["detail"]}' for x in assessment["components"]]
+    report_lines += ["", "Review observations:"] + [f"- {x}" for x in assessment["issues"]]
+    report_lines += ["", "This screening index is not a sensor-accuracy probability or a measure of physical system health. Generic prototype bounds and cadence rules require site-specific review."]
+    st.download_button("Download reliability assessment", "\\n".join(report_lines).encode("utf-8"), file_name="pipeguard_reliability_assessment.txt", mime="text/plain")
 
 # ---------------------------------------------------------------------
 # Sensor integrity
