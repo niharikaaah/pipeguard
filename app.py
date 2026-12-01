@@ -250,7 +250,7 @@ if page == "System overview":
                         "Pattern": e["title"],
                         "Severity": e["severity"].upper(),
                         "Start": e["start"].strftime("%d %b %H:%M") if pd.notna(e["start"]) else "—",
-                        "Duration": f'{e["duration_minutes"]:.1f} min',
+                        "Observed span": f'{e["duration_minutes"]:.1f} min',
                     }
                     for e in events
                 ]
@@ -337,7 +337,7 @@ elif page == "Incident investigation":
         with x2:
             metric_panel("End time", event["end"].strftime("%d %b %Y · %H:%M") if pd.notna(event["end"]) else "—")
         with x3:
-            metric_panel("Duration", f'{event["duration_minutes"]:.1f} min')
+            metric_panel("Observed sample span", f'{event["duration_minutes"]:.1f} min', f'{event.get("sample_count", 0)} flagged sample(s)')
         st.write("")
         before = event["start"] - pd.Timedelta(minutes=15)
         after = event["end"] + pd.Timedelta(minutes=15)
