@@ -56,3 +56,14 @@ def test_empty_dataset_is_not_assessable():
     result = assess_reliability(make_frame([]))
     assert result["score"] is None
     assert result["grade"] == "Not assessable"
+
+
+def test_unrecognised_valve_state_reduces_completeness():
+    df = make_frame([
+        ["2026-01-01T00:00:00Z", -4, 2, 1.2, "open"],
+        ["2026-01-01T00:01:00Z", -4, 2, 1.2, "unknown"],
+        ["2026-01-01T00:02:00Z", -4, 2, 1.2, "open"],
+    ])
+    result = assess_reliability(df)
+    assert result["metrics"]["invalid_valve_states"] == 1
+    assert result["score"] < 100
