@@ -10,7 +10,7 @@ Provide a transparent, reproducible workflow for reviewing timestamped telemetry
 2. Convert numeric signals and normalise common valve-state encodings.
 3. Sort records chronologically.
 4. Run data-quality checks independently of event detection.
-5. Apply deterministic pattern rules and group adjacent flagged records into event intervals.
+5. Apply deterministic pattern rules and group adjacent flagged records into event episodes. A sufficiently long inferred sampling gap starts a new episode even if the rule is active on both sides.
 6. Present the surrounding timeline, evidence, and explicit diagnostic limitations.
 
 ## Reliability screening assumptions
@@ -24,10 +24,10 @@ Provide a transparent, reproducible workflow for reviewing timestamped telemetry
 
 ## Assumptions
 
-- One row represents one sample at a timestamp.
+- One row represents one sample at a timestamp. Column names are matched case-insensitively after trimming whitespace and a UTF-8 byte-order mark.\n- Infinite numeric values are treated as missing/unusable. Unrecognised valve states are not assumed to mean open or closed.
 - Temperature fields are in degrees Celsius.
 - Flow-rate units are consistent within a file but are not assumed to be L/s or any other specific unit.
-- `valve_state` represents a logged/commanded state, not necessarily measured physical valve position.
+- `valve_state` represents a logged/commanded state, not necessarily measured physical valve position.\n- Event start and end are the first and last flagged sample timestamps. Actual onset and resolution may occur between samples; the observed span is not proof that a fault persisted continuously.
 - Prototype thresholds are illustrative and not operational setpoints.
 
 ## Why not claim root cause?
@@ -40,4 +40,4 @@ The same observed low-flow pattern can result from multiple physical or instrume
 - Obtain operator-reviewed incident histories and normal-operation periods.
 - Tune thresholds per site and season.
 - Measure false-positive and false-negative rates against labelled events.
-- Review all recommendations with the responsible field engineer.
+- Review all recommendations with the responsible field engineer.\n- Test the import pipeline against representative malformed, incomplete, duplicate, and irregularly sampled files.
