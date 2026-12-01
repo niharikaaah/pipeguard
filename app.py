@@ -541,13 +541,13 @@ elif page == "Data Lab":
     else:
         st.info("No event patterns were flagged by the current rules.")
     st.download_button("Download this dataset's screening report",
-        ("PipeGuard dataset screening\\n"
-         f"Source: {source_label}\\nRecords: {len(df)}\\n"
-         f"Screening index: {assessment['score']}\\n"
-         f"Rule event episodes: {len(events)}\\n"
-         f"Quality observations: {len(quality)}\\n\\n"
-         "This score is not diagnostic accuracy, sensor accuracy, or a measure of physical system health.\\n"
-         + "\\n".join(f"- {issue}" for issue in assessment["issues"])
+        ("PipeGuard dataset screening\n"
+         f"Source: {source_label}\nRecords: {len(df)}\n"
+         f"Screening index: {assessment['score']}\n"
+         f"Rule event episodes: {len(events)}\n"
+         f"Quality observations: {len(quality)}\n\n"
+         "This score is not diagnostic accuracy, sensor accuracy, or a measure of physical system health.\n"
+         + "\n".join(f"- {issue}" for issue in assessment["issues"])
         ).encode("utf-8"),
         file_name="pipeguard_dataset_screening.txt", mime="text/plain")
     st.markdown("---")
