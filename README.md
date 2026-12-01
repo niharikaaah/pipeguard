@@ -12,11 +12,11 @@ Ice Stupa systems depend on reliable water flow and environmental/operational mo
 
 ## Features
 
-- CSV ingestion with schema checks and timestamp parsing.
+- CSV ingestion with case/whitespace-tolerant schema matching, timestamp parsing, and explicit malformed-file handling.
 - Data-quality checks for missing values, duplicate timestamps, sampling gaps, implausible ranges, and constant signals.
 - A transparent telemetry reliability screening index with component-level explanations, review observations, and a downloadable assessment.
-- Rule-based event flags for cold-context flow interruption, valve/flow mismatch, and flow reported while the valve is closed.
-- Event timeline and contextual signal plots.
+- Rule-based event flags for cold-context flow interruption, valve/flow mismatch, and flow reported while the valve is closed. Episodes are split across long inferred sampling gaps.
+- Event timeline and contextual signal plots, with first/last flagged sample boundaries and an explicit warning that observed sample span is not proof of continuous failure.
 - Downloadable event reports and CSV exports.
 - Explicit uncertainty and limitations for each diagnostic pattern.
 
@@ -72,7 +72,7 @@ These are *patterns requiring investigation*, not definitive root-cause labels. 
 
 Prototype thresholds are in `engine/diagnostics.py`. Do not apply them to a real installation without review by the system operator.
 
-## Run tests
+## Automated checks\n\nGitHub Actions runs the test suite on pushes to `main` and pull requests targeting `main`. The workflow is defined in `.github/workflows/tests.yml`.\n\n## Run tests
 
 ```bash
 python -m pytest -q
