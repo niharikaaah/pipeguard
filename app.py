@@ -136,19 +136,38 @@ with st.sidebar:
     )
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     st.markdown('<div class="pg-kicker">Data source</div>', unsafe_allow_html=True)
+    sample_path = Path(__file__).parent / "data" / "sample_telemetry.csv"
     uploaded = st.file_uploader("Import telemetry CSV", type=["csv"])
     if uploaded is not None:
         raw = pd.read_csv(uploaded)
         source_label = uploaded.name
         demo_mode = False
     else:
-        sample_path = Path(__file__).parent / "data" / "sample_telemetry.csv"
         raw = pd.read_csv(sample_path)
         source_label = "Built-in synthetic demonstration"
         demo_mode = True
     st.caption(f"Active source: {source_label}")
-    st.markdown("**Required fields**")
-    st.code("timestamp\\nambient_temp\\nwater_temp\\nflow_rate\\nvalve_state", language="text")
+    st.markdown("**Required CSV fields**")
+    st.code("""timestamp
+ambient_temp
+water_temp
+flow_rate
+valve_state""", language="text")
+    st.download_button(
+        "Download CSV template",
+        "timestamp,ambient_temp,water_temp,flow_rate,valve_state\\n".encode("utf-8"),
+        file_name="pipeguard_csv_template.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    st.download_button(
+        "Download synthetic example",
+        sample_path.read_bytes(),
+        file_name="pipeguard_synthetic_example.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    st.caption("Use the template for your own export. The example contains synthetic demonstration records only.")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     st.caption("Independent research prototype · Not an operational control system")
 
