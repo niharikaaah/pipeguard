@@ -67,3 +67,26 @@ def test_unrecognised_valve_state_reduces_completeness():
     result = assess_reliability(df)
     assert result["metrics"]["invalid_valve_states"] == 1
     assert result["score"] < 100
+
+
+def test_infinite_numeric_value_is_counted_as_missing_and_not_plausible():
+    df = make_frame([
+        ["2026-01-01T00:00:00Z", -4, 2, float("inf"), "open"],
+        ["2026-01-01T00:01:00Z", -4, 2, 1.2, "open"],
+        ["2026-01-01T00:02:00Z", -4, 2, 1.2, "open"],
+    ])
+    assert pd.isna(df.loc[0, "flow_rate"])
+    result = assess_reliability(df)
+    assert result["metrics"]["missing_required_cells"] == 1
+    assert result["score"] < 100
+
+
+def test_invalid_timestamp_is_reported_in_reliability_metrics():
+    df = make_frame([
+        ["not-a-time", -4, 2, 1.2, "open"],
+        ["2026-01-01T00:01:00Z", -4, 2, 1.2, "open"],
+        ["2026-01-01T00:02:00Z", -4, 2, 1.2, "open"],
+    ])
+    result = assess_reliability(df)
+    assert result["metrics"]["invalid_timestamps"] == 1
+    assert result["score"] < 100
