@@ -212,10 +212,17 @@ with right:
     st.markdown(f'<div style="text-align:right;padding-top:1.1rem"><span class="pg-status">{source_badge}</span></div>', unsafe_allow_html=True)
 st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
 
+st.markdown("**What you are looking at**")
 if demo_mode:
     st.info(
-        "Demonstration environment. The included records are synthetic and illustrate the analysis workflow; "
-        "they are not measurements from an Ice Stupa installation."
+        "This workspace is preloaded with a synthetic Ice Stupa-style telemetry scenario so you can explore it immediately. "
+        "The flagged intervals are rule-based patterns that merit review, not confirmed fault diagnoses. "
+        "All thresholds are illustrative and have not been calibrated against a real installation."
+    )
+else:
+    st.info(
+        "The uploaded file is being screened for data-quality issues and selected flow/valve/temperature patterns. "
+        "Flags are indicators for operator review, not confirmed fault diagnoses; prototype thresholds are illustrative."
     )
 
 # Shared compact operational summary
