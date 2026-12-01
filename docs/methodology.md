@@ -41,3 +41,12 @@ The same observed low-flow pattern can result from multiple physical or instrume
 - Tune thresholds per site and season.
 - Measure false-positive and false-negative rates against labelled events.
 - Review all recommendations with the responsible field engineer.\n- Test the import pipeline against representative malformed, incomplete, duplicate, and irregularly sampled files.
+
+
+## Synthetic diagnostic benchmark
+
+`engine/benchmark.py` defines six labelled, hand-authored scenarios covering the three event rules, normal flow, a missing flow value, and an unrecognised valve state. It reports event-code precision, recall, F1, and exact scenario match. The benchmark is intended to catch regressions in the implementation against its own stated rules. Because the cases are authored from those rules and are not independent field observations, the scores must not be described as real-world model accuracy.
+
+## Data Lab uploads
+
+The Data Lab uses the existing CSV ingestion pipeline and required schema. It presents a screening index, quality observations, detected event episodes, and downloadable results for the currently active dataset. The screening index is a heuristic based on completeness, timestamp integrity, sampling cadence, and broad value plausibility; it is not sensor accuracy or diagnostic accuracy.
