@@ -13,6 +13,15 @@ Provide a transparent, reproducible workflow for reviewing timestamped telemetry
 5. Apply deterministic pattern rules and group adjacent flagged records into event intervals.
 6. Present the surrounding timeline, evidence, and explicit diagnostic limitations.
 
+## Reliability screening assumptions
+
+- Completeness is calculated over the five required fields after parsing.
+- Timestamp integrity is reduced by unparseable timestamps and rows participating in duplicate timestamps.
+- Sampling cadence uses the median positive interval between unique, valid timestamps; intervals above max(2.5 × median, median + 1 second) are flagged. This is a dataset-derived heuristic, not a site requirement.
+- Broad value bounds are generic plausibility screens, not operational limits.
+- Constant numeric signals are surfaced for review but are not automatically penalised because steady physical conditions are possible.
+- Component weights are completeness 40%, timestamp integrity 20%, cadence 30%, and value plausibility 10%. Unassessable components are omitted and remaining weights renormalised.
+
 ## Assumptions
 
 - One row represents one sample at a timestamp.
