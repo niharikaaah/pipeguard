@@ -14,6 +14,7 @@ Ice Stupa systems depend on reliable water flow and environmental/operational mo
 
 - CSV ingestion with schema checks and timestamp parsing.
 - Data-quality checks for missing values, duplicate timestamps, sampling gaps, implausible ranges, and constant signals.
+- A transparent telemetry reliability screening index with component-level explanations, review observations, and a downloadable assessment.
 - Rule-based event flags for cold-context flow interruption, valve/flow mismatch, and flow reported while the valve is closed.
 - Event timeline and contextual signal plots.
 - Downloadable event reports and CSV exports.
@@ -54,6 +55,12 @@ Open the local URL printed by Streamlit (usually http://localhost:8501).
 | `valve_state` | Commanded valve state (`open` / `closed`) | `open` |
 
 All flow-rate values must use the same unit within a dataset. PipeGuard currently does not infer units or calibrate sensor values.
+
+## Telemetry reliability screening
+
+The reliability workspace reports a screening index from 0–100 based on completeness (40%), timestamp integrity (20%), sampling cadence (30%), and broad value plausibility (10%). If a component cannot be assessed, the remaining component weights are renormalised. It also reports constant signals for operator review without automatically penalising them, since a genuinely steady condition can produce a constant reading.
+
+The index is **not** a probability of sensor accuracy, a certification of data quality, or a measure of physical system health. The cadence threshold is inferred from the dataset's median positive interval, and range bounds are generic prototype bounds. Both require review against actual site instrumentation and expected sampling plans. Review the component breakdown and observations rather than relying on the headline number alone.
 
 ## Diagnostic logic
 
