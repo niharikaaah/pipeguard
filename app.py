@@ -7,6 +7,7 @@ import streamlit as st
 from engine.telemetry import load_telemetry, validate_telemetry
 from engine.diagnostics import detect_events, summarize_event
 from engine.reliability import assess_reliability
+from engine.benchmark import run_benchmark
 
 st.set_page_config(
     page_title="PipeGuard | Telemetry Research",
@@ -131,7 +132,7 @@ with st.sidebar:
     st.markdown('<div class="pg-kicker">Workspace</div>', unsafe_allow_html=True)
     page = st.radio(
         "Workspace navigation",
-        ["System overview", "Telemetry monitor", "Incident investigation", "Telemetry reliability", "Sensor integrity", "Methodology"],
+        ["System overview", "Data Lab", "Telemetry monitor", "Incident investigation", "Telemetry reliability", "Sensor integrity", "Methodology"],
         label_visibility="collapsed",
     )
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
@@ -491,6 +492,82 @@ elif page == "Sensor integrity":
             unsafe_allow_html=True,
         )
     st.caption("Validation rules and prototype ranges are defined in engine/telemetry.py.")
+
+
+# ---------------------------------------------------------------------
+# Data Lab: upload assessment and transparent diagnostic benchmark
+# ---------------------------------------------------------------------
+elif page == "Data Lab":
+    section("02 / DATA LAB", "Test PipeGuard with telemetry", "Upload a CSV in the sidebar. The active dataset is analysed below; the benchmark separately checks the rule engine against labelled synthetic cases.")
+    st.markdown("### 1. Your dataset")
+    st.write(f"**Active file:** {source_label}")
+    if demo_mode:
+        st.info("You are currently viewing the built-in synthetic demonstration. To test your own installation data, upload a CSV using the Import telemetry CSV control in the sidebar.")
+    else:
+        st.success("Your uploaded CSV is active. All results below are calculated from this file.")
+    st.markdown("**Required columns**")
+    st.code("timestamp, ambient_temp, water_temp, flow_rate, valve_state", language="text")
+    st.caption("Timestamps should be parseable date/time values; temperatures are in °C; flow-rate units must be consistent within the file; valve_state should identify open/closed.")
+    st.markdown("### 2. Dataset screening")
+    assessment = assess_reliability(df)
+    s1, s2, s3, s4 = st.columns(4)
+    with s1:
+        metric_panel("Screening index", f'{assessment["score"]:.1f}/100' if assessment["score"] is not None else "N/A", "Data-quality heuristic only")
+    with s2:
+        metric_panel("Records", f'{len(df):,}', "Rows imported")
+    with s3:
+        metric_panel("Rule flags", str(len(events)), "Event episodes")
+    with s4:
+        metric_panel("Quality observations", str(len(quality)), "Issues for review")
+    if assessment["score"] is not None:
+        comp = pd.DataFrame(assessment["components"])
+        display_comp = comp.copy()
+        display_comp["score"] = display_comp["score"].map(lambda x: f"{x:.1f}/100" if pd.notna(x) else "Not assessable")
+        display_comp["weight"] = display_comp["weight"].map(lambda x: f"{x:.0%}")
+        st.dataframe(display_comp[["component", "score", "weight", "detail"]], width="stretch", hide_index=True)
+    if quality:
+        st.warning("Review these data-quality observations before interpreting the event flags.")
+        st.dataframe(pd.DataFrame(quality), width="stretch", hide_index=True)
+    else:
+        st.success("No issues were detected by the current data-quality checks. This does not certify sensor accuracy.")
+    st.markdown("### 3. Rule-based event results")
+    if events:
+        event_rows = [{
+            "Event": e["event_id"], "Pattern": e["title"], "First flagged sample": e["start"],
+            "Last flagged sample": e["end"], "Samples": e["sample_count"],
+            "Priority": e["severity"], "Interpretation": "Review required; not a root-cause diagnosis"
+        } for e in events]
+        st.dataframe(pd.DataFrame(event_rows), width="stretch", hide_index=True)
+    else:
+        st.info("No event patterns were flagged by the current rules.")
+    st.download_button("Download this dataset's screening report",
+        ("PipeGuard dataset screening\\n"
+         f"Source: {source_label}\\nRecords: {len(df)}\\n"
+         f"Screening index: {assessment['score']}\\n"
+         f"Rule event episodes: {len(events)}\\n"
+         f"Quality observations: {len(quality)}\\n\\n"
+         "This score is not diagnostic accuracy, sensor accuracy, or a measure of physical system health.\\n"
+         + "\\n".join(f"- {issue}" for issue in assessment["issues"])
+        ).encode("utf-8"),
+        file_name="pipeguard_dataset_screening.txt", mime="text/plain")
+    st.markdown("---")
+    st.markdown("### 4. Diagnostic rule benchmark")
+    benchmark = run_benchmark()
+    b1, b2, b3, b4 = st.columns(4)
+    with b1:
+        metric_panel("Precision", f'{benchmark["precision"]:.1f}%', "Synthetic labelled cases")
+    with b2:
+        metric_panel("Recall", f'{benchmark["recall"]:.1f}%', "Synthetic labelled cases")
+    with b3:
+        metric_panel("F1 score", f'{benchmark["f1"]:.1f}%', "Synthetic labelled cases")
+    with b4:
+        metric_panel("Exact case match", f'{benchmark["exact_match_rate"]:.1f}%', f'{benchmark["passed_cases"]}/{benchmark["case_count"]} cases')
+    st.dataframe(benchmark["cases"], width="stretch", hide_index=True)
+    st.caption("These figures measure agreement with six hand-authored test scenarios built around the current rules. They are software regression checks, not independent model accuracy or evidence of performance on real Ice Stupa telemetry.")
+    st.download_button("Download benchmark results",
+        benchmark["cases"].to_csv(index=False).encode("utf-8"),
+        file_name="pipeguard_synthetic_benchmark.csv", mime="text/csv")
+    st.warning("A reliable real-world accuracy estimate requires operator-labelled historical events and normal-operation records. PipeGuard cannot uniquely identify freezing, blockage, supply loss, valve faults or sensor faults from these five fields alone.")
 
 # ---------------------------------------------------------------------
 # Methodology and limitations
