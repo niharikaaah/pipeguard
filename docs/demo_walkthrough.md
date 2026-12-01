@@ -14,7 +14,7 @@ This walkthrough explains what the bundled demonstration dataset is designed to 
 6. Open **Incident investigation** and select each event to review the evidence, first/last flagged samples, surrounding readings, and diagnostic limitations.
 7. Open **Telemetry reliability** to inspect completeness, timestamp integrity, inferred sampling cadence, and broad value plausibility.
 8. Open **Sensor integrity** to review missing values, duplicates, gaps, range checks, and constant signals.
-9. Download the sample CSV or blank template from the sidebar to inspect the input contract.
+9. Open **Data Lab** to review the active dataset's screening summary and the six-case synthetic rule benchmark. Upload a CSV from the sidebar to analyse your own permitted export. The benchmark remains a separate synthetic software check; it does not score your uploaded file against ground-truth labels.\n10. Download the sample CSV or blank template from the sidebar to inspect the input contract.
 
 ## What the bundled scenario illustrates
 
@@ -53,3 +53,8 @@ timestamp,ambient_temp,water_temp,flow_rate,valve_state
 ```
 
 Use one consistent flow-rate unit throughout the file and document it. Timestamps should include an unambiguous timezone where possible. The current prototype does not infer flow units, sensor locations, or whether valve state is commanded or physically measured. Do not upload operational data unless you have permission to do so.
+
+
+## Data Lab interpretation
+
+The Data Lab's uploaded-dataset section reports screening observations and event patterns from the active CSV. Its separate six-case benchmark checks whether the current deterministic rules match six hand-authored expected outcomes. The displayed precision, recall and F1 are benchmark-only values; they are not model accuracy on the uploaded dataset or field data. The uploaded file has no ground-truth labels, so the app cannot calculate its diagnostic accuracy.
