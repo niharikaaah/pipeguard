@@ -139,7 +139,11 @@ with st.sidebar:
     sample_path = Path(__file__).parent / "data" / "sample_telemetry.csv"
     uploaded = st.file_uploader("Import telemetry CSV", type=["csv"])
     if uploaded is not None:
-        raw = pd.read_csv(uploaded)
+        try:
+            raw = pd.read_csv(uploaded)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError) as exc:
+            st.error(f"Could not read this CSV file: {exc}")
+            st.stop()
         source_label = uploaded.name
         demo_mode = False
     else:
@@ -355,6 +359,7 @@ elif page == "Incident investigation":
         with e2:
             section("DIAGNOSTIC LIMITS", "What this event does not establish")
             st.warning(event["limitations"])
+        st.caption(event.get("boundary_note", "Event boundaries are based on flagged sample timestamps."))
         st.download_button(
             "Download incident report",
             summarize_event(event).encode("utf-8"),
