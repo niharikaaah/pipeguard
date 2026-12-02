@@ -594,8 +594,18 @@ elif page == "Data Lab":
                 st.error(f"Saved manual rows could not be loaded: {exc}")
                 st.stop()
         else:
-            st.info("Enter rows in the table, then select Analyse entered telemetry. You can add as many rows as needed.")
-            st.stop()
+            # Analyse the pre-filled example immediately so the page demonstrates
+            # the complete workflow before the user edits or submits anything.
+            try:
+                df = load_telemetry(initial_manual)
+                source_label = "Editable synthetic example"
+                demo_mode = True
+                quality = validate_telemetry(df)
+                events = detect_events(df)
+                st.caption("Showing the live analysis of the pre-filled example. Edit the table and press Analyse to refresh these results.")
+            except (TypeError, ValueError) as exc:
+                st.error(f"Could not load the example records: {exc}")
+                st.stop()
 
     else:
         st.markdown("#### Current dataset")
@@ -630,7 +640,27 @@ elif page == "Data Lab":
         st.dataframe(pd.DataFrame(quality), width="stretch", hide_index=True)
     else:
         st.success("No issues were detected by the current data-quality checks. This does not certify sensor accuracy.")
-    st.markdown("### 3. Rule-based event results")
+    st.markdown("### 3. What PipeGuard found")
+    if events:
+        st.warning(f"PipeGuard flagged {len(events)} event episode(s) for review. These are patterns in the supplied readings, not confirmed physical faults.")
+        for event in events:
+            st.markdown(f"**{event['title']}** · {event['severity'].upper()} priority")
+            st.write(event["description"])
+            st.caption("Evidence: " + " · ".join(event["evidence"]))
+            st.caption("Limit: " + event["limitations"])
+    else:
+        st.success("No event patterns were flagged by the current rules. This means only that these specific rules did not trigger—not that the system is guaranteed healthy.")
+
+    st.markdown("### 4. Telemetry charts")
+    st.caption("Inspect the signals over time. Each measurement has its own scale and units.")
+    chart_cols = st.columns(2)
+    with chart_cols[0]:
+        st.plotly_chart(signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE), width="stretch", config={"responsive": True, "displaylogo": False})
+    with chart_cols[1]:
+        st.plotly_chart(signal_chart(df, "ambient_temp", "Ambient temperature", "°C", NAVY), width="stretch", config={"responsive": True, "displaylogo": False})
+    st.plotly_chart(signal_chart(df, "water_temp", "Water temperature", "°C", GREEN), width="stretch", config={"responsive": True, "displaylogo": False})
+
+    st.markdown("### 5. Rule-based event register")
     if events:
         event_rows = [{
             "Event": e["event_id"], "Pattern": e["title"], "First flagged sample": e["start"],
@@ -651,7 +681,7 @@ elif page == "Data Lab":
         ).encode("utf-8"),
         file_name="pipeguard_dataset_screening.txt", mime="text/plain")
     st.markdown("---")
-    st.markdown("### 4. Diagnostic rule benchmark")
+    st.markdown("### 6. Diagnostic rule benchmark")
     benchmark = run_benchmark()
     b1, b2, b3, b4 = st.columns(4)
     with b1:
