@@ -539,14 +539,17 @@ elif page == "Data Lab":
     elif input_mode == "Enter records manually":
         st.markdown("#### Enter telemetry records")
         st.caption("Add rows with the table controls. Use ISO-style timestamps where possible, temperatures in °C, consistent flow-rate units, and valve states open/closed.")
-        blank = pd.DataFrame([{
-            "timestamp": None,
-            "ambient_temp": None,
-            "water_temp": None,
-            "flow_rate": None,
-            "valve_state": None,
-        } for _ in range(5)])
-        initial_manual = st.session_state.get("pipeguard_manual_rows", blank)
+        # Start with a small, editable synthetic example rather than an empty grid.
+        # These values are illustrative only and are not HIAL field measurements.
+        example_manual = pd.DataFrame([
+            {"timestamp": "2026-01-14T01:05:00Z", "ambient_temp": -4.0, "water_temp": 2.0, "flow_rate": 2.35, "valve_state": "open"},
+            {"timestamp": "2026-01-14T01:10:00Z", "ambient_temp": -6.0, "water_temp": 1.5, "flow_rate": 2.20, "valve_state": "open"},
+            {"timestamp": "2026-01-14T01:15:00Z", "ambient_temp": -7.0, "water_temp": 0.8, "flow_rate": 0.02, "valve_state": "open"},
+            {"timestamp": "2026-01-14T01:20:00Z", "ambient_temp": -8.0, "water_temp": 0.4, "flow_rate": 0.00, "valve_state": "open"},
+            {"timestamp": "2026-01-14T01:25:00Z", "ambient_temp": -9.0, "water_temp": 0.2, "flow_rate": 0.00, "valve_state": "open"},
+        ])
+        initial_manual = st.session_state.get("pipeguard_manual_rows", example_manual)
+        st.info("Example values are pre-filled so you can explore the workflow immediately. They are synthetic, illustrative readings—not real HIAL data. Click any cell to edit, add rows, or replace the table with your own telemetry.")
         with st.form("pipeguard_manual_input_form"):
             edited_manual = st.data_editor(
                 initial_manual,
