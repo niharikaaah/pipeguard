@@ -30,8 +30,8 @@ See [Research and project rationale](docs/research_and_project_rationale.md) for
 
 The app opens with a bundled synthetic scenario, so you can explore the workflow without preparing a file first.
 
-1. **System overview** — inspect the active dataset, flow history and event register.
-2. **Data Lab** — use the built-in dataset, upload your own CSV, or enter records manually; review data-quality screening and rule results.
+1. **Data Lab (opens first)** — enter records manually, upload your own CSV, or switch to the built-in synthetic dataset; review data-quality screening and rule results.
+2. **System overview** — inspect the active dataset, flow history and event register.
 3. **Telemetry monitor** — inspect the recorded signals over time.
 4. **Incident investigation** — review flagged episodes, surrounding readings, evidence and diagnostic limitations.
 5. **Telemetry reliability** — inspect the screening index and its component scores.
@@ -41,8 +41,10 @@ The app opens with a bundled synthetic scenario, so you can explore the workflow
 ### Quick demo walkthrough
 
 - Open the [hosted app](https://pipeguard-xfr9etfmv5gsrgzbyixhie.streamlit.app/).
-- Start with the synthetic demonstration dataset.
-- Open **Data Lab** to see the input options and the six-case synthetic rule benchmark.
+- The app opens directly in **Data Lab**, with the manual-entry table ready to use.
+- Fill in timestamp, ambient temperature, water temperature, flow rate and valve state, then click **Analyse entered telemetry**.
+- Alternatively, select **Upload a CSV** or **Use current dataset**.
+- Review the six-case synthetic rule benchmark lower down the Data Lab page.
 - Try uploading a CSV with the required fields or enter a few records manually.
 - Open **Incident investigation** to inspect the evidence for a flagged interval.
 
