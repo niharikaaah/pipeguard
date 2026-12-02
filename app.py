@@ -530,18 +530,19 @@ elif page == "Data Lab":
                 st.error(f"Could not use this file: {exc}")
                 st.stop()
         else:
-            st.info("Choose a CSV to analyse it here, or switch to Current dataset to continue with the preloaded demonstration.")
+            st.info("No file selected yet. Choose a CSV above before reviewing results; switch to Current dataset to return to the preloaded demonstration.")
+            st.stop()
 
     elif input_mode == "Enter records manually":
         st.markdown("#### Enter telemetry records")
         st.caption("Add rows with the table controls. Use ISO-style timestamps where possible, temperatures in °C, consistent flow-rate units, and valve states open/closed.")
-        blank = pd.DataFrame({
-            "timestamp": pd.Series(dtype="str"),
-            "ambient_temp": pd.Series(dtype="float"),
-            "water_temp": pd.Series(dtype="float"),
-            "flow_rate": pd.Series(dtype="float"),
-            "valve_state": pd.Series(dtype="str"),
-        })
+        blank = pd.DataFrame([{
+            "timestamp": None,
+            "ambient_temp": None,
+            "water_temp": None,
+            "flow_rate": None,
+            "valve_state": None,
+        } for _ in range(5)])
         initial_manual = st.session_state.get("pipeguard_manual_rows", blank)
         with st.form("pipeguard_manual_input_form"):
             edited_manual = st.data_editor(
@@ -588,6 +589,7 @@ elif page == "Data Lab":
                 st.stop()
         else:
             st.info("Enter rows in the table, then select Analyse entered telemetry. You can add as many rows as needed.")
+            st.stop()
 
     else:
         st.markdown("#### Current dataset")
