@@ -41,8 +41,8 @@ The app opens with a bundled synthetic scenario, so you can explore the workflow
 ### Quick demo walkthrough
 
 - Open the [hosted app](https://pipeguard-xfr9etfmv5gsrgzbyixhie.streamlit.app/).
-- The app opens directly in **Data Lab**, with the manual-entry table ready to use.
-- Fill in timestamp, ambient temperature, water temperature, flow rate and valve state, then click **Analyse entered telemetry**.
+- The app opens directly in **Data Lab**, with five synthetic example records already filled into the editable manual-entry table.
+- Edit any cell, add or remove rows, then click **Analyse entered telemetry**. The pre-filled values are illustrative only—not real HIAL measurements.
 - Alternatively, select **Upload a CSV** or **Use current dataset**.
 - Review the six-case synthetic rule benchmark lower down the Data Lab page.
 - Try uploading a CSV with the required fields or enter a few records manually.
