@@ -198,7 +198,7 @@ duration_hours = (
     if len(valid_time) > 1
     else 0.0
 )
-source_badge = "SYNTHETIC DEMONSTRATION DATA" if demo_mode else "USER-UPLOADED TELEMETRY"
+source_badge = "SELECT DATA IN DATA LAB BELOW" if page == "Data Lab" else ("SYNTHETIC DEMONSTRATION DATA" if demo_mode else "USER-UPLOADED TELEMETRY")
 
 # Header is intentionally restrained: this is a research instrument, not a marketing page.
 left, right = st.columns([4, 1])
@@ -213,31 +213,32 @@ with right:
     st.markdown(f'<div style="text-align:right;padding-top:1.1rem"><span class="pg-status">{source_badge}</span></div>', unsafe_allow_html=True)
 st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
 
-st.markdown("**What you are looking at**")
-if demo_mode:
-    st.info(
-        "This workspace is preloaded with a synthetic Ice Stupa-style telemetry scenario so you can explore it immediately. "
-        "The flagged intervals are rule-based patterns that merit review, not confirmed fault diagnoses. "
-        "All thresholds are illustrative and have not been calibrated against a real installation."
-    )
-else:
-    st.info(
-        "The uploaded file is being screened for data-quality issues and selected flow/valve/temperature patterns. "
-        "Flags are indicators for operator review, not confirmed fault diagnoses; prototype thresholds are illustrative."
-    )
+if page != "Data Lab":
+    st.markdown("**What you are looking at**")
+    if demo_mode:
+        st.info(
+            "This workspace is preloaded with a synthetic Ice Stupa-style telemetry scenario so you can explore it immediately. "
+            "The flagged intervals are rule-based patterns that merit review, not confirmed fault diagnoses. "
+            "All thresholds are illustrative and have not been calibrated against a real installation."
+        )
+    else:
+        st.info(
+            "The uploaded file is being screened for data-quality issues and selected flow/valve/temperature patterns. "
+            "Flags are indicators for operator review, not confirmed fault diagnoses; prototype thresholds are illustrative."
+        )
 
-# Shared compact operational summary
-a, b, c, d = st.columns(4)
-with a:
-    metric_panel("Telemetry records", f"{len(df):,}", "Rows in active dataset")
-with b:
-    metric_panel("Flagged intervals", f"{len(events):02d}", "Rule-based indicators")
-with c:
-    metric_panel("Quality observations", f"{len(quality):02d}", "Validation flags")
-with d:
-    metric_panel("Observation window", f"{duration_hours:.1f} h", "From first to last timestamp")
-
-st.write("")
+if page != "Data Lab":
+    # Shared compact operational summary
+    a, b, c, d = st.columns(4)
+    with a:
+        metric_panel("Telemetry records", f"{len(df):,}", "Rows in active dataset")
+    with b:
+        metric_panel("Flagged intervals", f"{len(events):02d}", "Rule-based indicators")
+    with c:
+        metric_panel("Quality observations", f"{len(quality):02d}", "Validation flags")
+    with d:
+        metric_panel("Observation window", f"{duration_hours:.1f} h", "From first to last timestamp")
+    st.write("")
 
 # ---------------------------------------------------------------------
 # System overview
