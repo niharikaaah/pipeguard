@@ -40,7 +40,7 @@ st.markdown(
       [data-testid="stHeader"] { background:rgba(247,248,246,.92); }
       [data-testid="stSidebar"] { background:#F0F3F4; border-right:1px solid #DCE3E8; }
       [data-testid="stSidebar"] > div { padding-top:1.5rem; }
-      .block-container { max-width:1440px; padding-top:2rem; padding-bottom:3rem; }
+      .block-container { max-width:1600px; padding-top:2rem; padding-bottom:3rem; }
       h1,h2,h3 { color:#233C57 !important; letter-spacing:-.035em; }
       h1 { font-weight:600 !important; }
       h2 { font-weight:600 !important; }
@@ -89,7 +89,7 @@ def metric_panel(label: str, value: str, note: str = "") -> None:
     )
 
 
-def style_figure(fig: go.Figure, height: int = 330) -> go.Figure:
+def style_figure(fig: go.Figure, height: int = 430) -> go.Figure:
     fig.update_layout(
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
@@ -119,7 +119,7 @@ def signal_chart(data: pd.DataFrame, column: str, label: str, unit: str, color: 
         )
     )
     fig.update_layout(title=label, yaxis_title=unit, xaxis_title=None)
-    return style_figure(fig, 270)
+    return style_figure(fig, 410)
 
 
 # ---------------------------------------------------------------------
@@ -244,32 +244,34 @@ st.write("")
 # ---------------------------------------------------------------------
 if page == "System overview":
     section("01 / SYSTEM OVERVIEW", "Operational data summary", "A concise view of the current telemetry record and the checks applied to it.")
-    col1, col2 = st.columns([1.35, 1])
-    with col1:
-        section("SIGNAL PROFILE", "Flow-rate history", "Recorded flow across the observation window.")
-        st.plotly_chart(signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE), width="stretch")
-    with col2:
-        section("EVENT REGISTER", "Flagged intervals", "Patterns requiring operator review; not confirmed fault diagnoses.")
-        if events:
-            event_table = pd.DataFrame(
-                [
-                    {
-                        "ID": e["event_id"],
-                        "Pattern": e["title"],
-                        "Severity": e["severity"].upper(),
-                        "Start": e["start"].strftime("%d %b %H:%M") if pd.notna(e["start"]) else "—",
-                        "Observed span": f'{e["duration_minutes"]:.1f} min',
-                    }
-                    for e in events
-                ]
-            )
-            st.dataframe(event_table, width="stretch", hide_index=True)
-        else:
-            st.success("No intervals were flagged by the current prototype rules.")
-        if quality:
-            st.caption(f"{len(quality)} data-quality observation(s) require review.")
-        else:
-            st.caption("No issues detected by the current data-quality checks.")
+    section("SIGNAL PROFILE", "Flow-rate history", "Full-width time series across the observation window. Hover over points to inspect exact timestamps and values.")
+    st.plotly_chart(
+        signal_chart(df, "flow_rate", "Flow rate", "dataset units", BLUE),
+        width="stretch",
+        config={"responsive": True, "displaylogo": False},
+    )
+    st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
+    section("EVENT REGISTER", "Flagged intervals", "Patterns requiring operator review; not confirmed fault diagnoses.")
+    if events:
+        event_table = pd.DataFrame(
+            [
+                {
+                    "ID": e["event_id"],
+                    "Pattern": e["title"],
+                    "Severity": e["severity"].upper(),
+                    "Start": e["start"].strftime("%d %b %H:%M") if pd.notna(e["start"]) else "—",
+                    "Observed span": f'{e["duration_minutes"]:.1f} min',
+                }
+                for e in events
+            ]
+        )
+        st.dataframe(event_table, width="stretch", hide_index=True)
+    else:
+        st.success("No intervals were flagged by the current prototype rules.")
+    if quality:
+        st.caption(f"{len(quality)} data-quality observation(s) require review.")
+    else:
+        st.caption("No issues detected by the current data-quality checks.")
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     section("PROCESS", "Analysis sequence", "Each stage is explicit and independently inspectable.")
     steps = st.columns(4)
@@ -304,7 +306,7 @@ elif page == "Telemetry monitor":
     }
     selected = st.selectbox("Signal under inspection", list(signal_options))
     column, unit, color = signal_options[selected]
-    st.plotly_chart(signal_chart(df, column, selected, unit, color), width="stretch")
+    st.plotly_chart(signal_chart(df, column, selected, unit, color), width="stretch", config={"responsive": True, "displaylogo": False})
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
     section("RECORD EXPLORER", "Recent telemetry rows", "Chronological records after timestamp parsing and normalisation.")
     st.dataframe(df.tail(100), width="stretch", hide_index=True)
@@ -358,7 +360,7 @@ elif page == "Incident investigation":
         ]:
             fig = signal_chart(window, col, name, unit, color)
             fig.add_vrect(x0=event["start"], x1=event["end"], fillcolor="#E9B65D", opacity=0.16, line_width=0)
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, width="stretch", config={"responsive": True, "displaylogo": False})
         e1, e2 = st.columns(2)
         with e1:
             section("OBSERVED EVIDENCE", "What the telemetry shows")
@@ -498,13 +500,102 @@ elif page == "Sensor integrity":
 # Data Lab: upload assessment and transparent diagnostic benchmark
 # ---------------------------------------------------------------------
 elif page == "Data Lab":
-    section("02 / DATA LAB", "Test PipeGuard with telemetry", "Upload a CSV in the sidebar. The active dataset is analysed below; the benchmark separately checks the rule engine against labelled synthetic cases.")
-    st.markdown("### 1. Your dataset")
-    st.write(f"**Active file:** {source_label}")
-    if demo_mode:
-        st.info("You are currently viewing the built-in synthetic demonstration. To test your own installation data, upload a CSV using the Import telemetry CSV control in the sidebar.")
+    section("02 / DATA LAB", "Bring your own telemetry", "Choose a CSV file or enter records directly. PipeGuard will screen the selected dataset and run the same transparent rules on it.")
+    input_mode = st.radio(
+        "How would you like to provide data?",
+        ["Use current dataset", "Upload a CSV here", "Enter records manually"],
+        horizontal=True,
+        key="datalab_input_mode",
+    )
+
+    if input_mode == "Upload a CSV here":
+        st.markdown("#### Upload your telemetry file")
+        datalab_upload = st.file_uploader(
+            "Choose a CSV file",
+            type=["csv"],
+            key="datalab_csv_upload",
+            help="The file must contain timestamp, ambient_temp, water_temp, flow_rate and valve_state.",
+        )
+        if datalab_upload is not None:
+            try:
+                uploaded_raw = pd.read_csv(datalab_upload)
+                df = load_telemetry(uploaded_raw)
+                source_label = datalab_upload.name
+                demo_mode = False
+                quality = validate_telemetry(df)
+                events = detect_events(df)
+                st.success(f"Loaded {len(df):,} records from {datalab_upload.name}. The results below use this upload.")
+            except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError, ValueError) as exc:
+                st.error(f"Could not use this file: {exc}")
+                st.stop()
+        else:
+            st.info("Choose a CSV to analyse it here, or switch to Current dataset to continue with the preloaded demonstration.")
+
+    elif input_mode == "Enter records manually":
+        st.markdown("#### Enter telemetry records")
+        st.caption("Add rows with the table controls. Use ISO-style timestamps where possible, temperatures in °C, consistent flow-rate units, and valve states open/closed.")
+        blank = pd.DataFrame({
+            "timestamp": pd.Series(dtype="str"),
+            "ambient_temp": pd.Series(dtype="float"),
+            "water_temp": pd.Series(dtype="float"),
+            "flow_rate": pd.Series(dtype="float"),
+            "valve_state": pd.Series(dtype="str"),
+        })
+        initial_manual = st.session_state.get("pipeguard_manual_rows", blank)
+        with st.form("pipeguard_manual_input_form"):
+            edited_manual = st.data_editor(
+                initial_manual,
+                num_rows="dynamic",
+                width="stretch",
+                hide_index=True,
+                key="pipeguard_manual_editor",
+                column_config={
+                    "timestamp": st.column_config.TextColumn("timestamp", help="Example: 2026-01-14 01:00:00"),
+                    "ambient_temp": st.column_config.NumberColumn("ambient_temp (°C)", format="%.2f"),
+                    "water_temp": st.column_config.NumberColumn("water_temp (°C)", format="%.2f"),
+                    "flow_rate": st.column_config.NumberColumn("flow_rate", format="%.3f"),
+                    "valve_state": st.column_config.SelectboxColumn("valve_state", options=["open", "closed"]),
+                },
+            )
+            apply_manual = st.form_submit_button("Analyse entered telemetry", type="primary", width="stretch")
+        if apply_manual:
+            cleaned_manual = edited_manual.dropna(how="all")
+            if cleaned_manual.empty:
+                st.error("Add at least one telemetry row before running the analysis.")
+            else:
+                st.session_state["pipeguard_manual_rows"] = cleaned_manual
+                try:
+                    df = load_telemetry(cleaned_manual)
+                    source_label = "Manually entered telemetry"
+                    demo_mode = False
+                    quality = validate_telemetry(df)
+                    events = detect_events(df)
+                    st.success(f"Applied {len(df):,} manually entered record(s). The results below use this data.")
+                except (TypeError, ValueError) as exc:
+                    st.error(f"Could not analyse these rows: {exc}")
+                    st.stop()
+        elif "pipeguard_manual_rows" in st.session_state:
+            try:
+                df = load_telemetry(st.session_state["pipeguard_manual_rows"])
+                source_label = "Manually entered telemetry"
+                demo_mode = False
+                quality = validate_telemetry(df)
+                events = detect_events(df)
+                st.caption("Showing the last manually applied dataset.")
+            except (TypeError, ValueError) as exc:
+                st.error(f"Saved manual rows could not be loaded: {exc}")
+                st.stop()
+        else:
+            st.info("Enter rows in the table, then select Analyse entered telemetry. You can add as many rows as needed.")
+
     else:
-        st.success("Your uploaded CSV is active. All results below are calculated from this file.")
+        st.markdown("#### Current dataset")
+        st.write(f"**Active file:** {source_label}")
+        if demo_mode:
+            st.info("The built-in synthetic demonstration is active. It is ready to explore; it is not real HIAL telemetry.")
+        else:
+            st.success("The current sidebar upload is active.")
+
     st.markdown("**Required columns**")
     st.code("timestamp, ambient_temp, water_temp, flow_rate, valve_state", language="text")
     st.caption("Timestamps should be parseable date/time values; temperatures are in °C; flow-rate units must be consistent within the file; valve_state should identify open/closed.")
