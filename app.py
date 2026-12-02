@@ -132,7 +132,8 @@ with st.sidebar:
     st.markdown('<div class="pg-kicker">Workspace</div>', unsafe_allow_html=True)
     page = st.radio(
         "Workspace navigation",
-        ["System overview", "Data Lab", "Telemetry monitor", "Incident investigation", "Telemetry reliability", "Sensor integrity", "Methodology"],
+        ["Data Lab", "System overview", "Telemetry monitor", "Incident investigation", "Telemetry reliability", "Sensor integrity", "Methodology"],
+        index=0,
         label_visibility="collapsed",
     )
     st.markdown('<hr class="pg-rule">', unsafe_allow_html=True)
@@ -501,15 +502,17 @@ elif page == "Sensor integrity":
 # Data Lab: upload assessment and transparent diagnostic benchmark
 # ---------------------------------------------------------------------
 elif page == "Data Lab":
-    section("02 / DATA LAB", "Bring your own telemetry", "Choose a CSV file or enter records directly. PipeGuard will screen the selected dataset and run the same transparent rules on it.")
+    section("01 / START HERE", "Enter or upload your telemetry", "This is the main input workspace. Add records in the table below, upload a CSV, or switch to the built-in synthetic example.")
+    st.info("To enter values directly: choose **Enter records manually**, fill in the rows, then click **Analyse entered telemetry**. To use a file, choose **Upload a CSV**.")
     input_mode = st.radio(
-        "How would you like to provide data?",
-        ["Use current dataset", "Upload a CSV here", "Enter records manually"],
+        "Choose how to provide telemetry",
+        ["Enter records manually", "Upload a CSV", "Use current dataset"],
+        index=0,
         horizontal=True,
         key="datalab_input_mode",
     )
 
-    if input_mode == "Upload a CSV here":
+    if input_mode == "Upload a CSV":
         st.markdown("#### Upload your telemetry file")
         datalab_upload = st.file_uploader(
             "Choose a CSV file",
